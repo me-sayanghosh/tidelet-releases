@@ -8,8 +8,9 @@ check checksum sh -c "cd files && grep $deb SHA256SUMS | shasum -a 256 -c -"
 sudo apt-get install -yqq "./files/$deb" > /dev/null; check installed which tidelet
 tidelet --version; uname -m
 export TIDELET_HOME="$PWD/home"; mkdir -p home/config; echo 'welcomed = true' > home/config/settings.toml
+# The compositor can only repaint what is behind if there is a real background.
+hsetroot -add '#5b7fb0' -add '#e9b48c' -gradient 0
 openbox & sleep 1; picom --backend xrender & sleep 1
-convert -size 1280x800 gradient:'#5b7fb0-#e9b48c' bg.png; display -window root bg.png
 shot() { import -window root "look/$1.png"; }
 xdotool mousemove 60 600
 tidelet > look/out.txt 2>&1 & pid=$!

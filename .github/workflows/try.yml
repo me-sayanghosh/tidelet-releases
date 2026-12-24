@@ -23,12 +23,12 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - shell: pwsh
         run: gh release download $env:TAG --dir files --pattern Tidelet-setup.exe --pattern SHA256SUMS
       - shell: pwsh
         run: tests/windows.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: look-${{ matrix.os }}
@@ -42,10 +42,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: gh release download "$TAG" --dir files --pattern Tidelet.dmg --pattern SHA256SUMS
       - run: bash tests/macos.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: look-${{ matrix.os }}
@@ -59,11 +59,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: gh release download "$TAG" --dir files --pattern '*.deb' --pattern SHA256SUMS
-      - run: sudo apt-get update -qq && sudo apt-get install -yqq xvfb openbox picom xdotool imagemagick dbus-x11 > /dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -yqq xvfb openbox picom hsetroot xdotool imagemagick dbus-x11 > /dev/null
       - run: xvfb-run -s '-screen 0 1280x800x24' dbus-run-session bash tests/linux.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: look-${{ matrix.os }}
