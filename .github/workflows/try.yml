@@ -1,0 +1,70 @@
+# Installs a release as a user would, uses it, and photographs what it does.
+name: Try a release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to try
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  TAG: ${{ inputs.tag }}
+
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: gh release download $env:TAG --dir files --pattern Tidelet-setup.exe --pattern SHA256SUMS
+      - shell: pwsh
+        run: tests/windows.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look-${{ matrix.os }}
+          path: look
+
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: gh release download "$TAG" --dir files --pattern Tidelet.dmg --pattern SHA256SUMS
+      - run: bash tests/macos.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look-${{ matrix.os }}
+          path: look
+
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: gh release download "$TAG" --dir files --pattern '*.deb' --pattern SHA256SUMS
+      - run: sudo apt-get update -qq && sudo apt-get install -yqq xvfb openbox picom xdotool imagemagick dbus-x11 > /dev/null
+      - run: xvfb-run -s '-screen 0 1280x800x24' dbus-run-session bash tests/linux.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look-${{ matrix.os }}
+          path: look
