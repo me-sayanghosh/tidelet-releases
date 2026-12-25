@@ -147,7 +147,8 @@ $env:TIDELET_HOME = $null
 Start-Process -Wait (Join-Path $dir 'uninstall.exe') '/S'
 # It goes on by itself after it started, and may have to wait for a file.
 for ($i = 0; $i -lt 20 -and (Test-Path $dir); $i++) { Start-Sleep 1 }
-"gone after $i s"; if (Test-Path $dir) { Get-ChildItem $dir }
+"gone after $i s"; if (Test-Path $dir) { Get-ChildItem $dir; Get-Process tidelet* }
+Get-ChildItem $env:TEMP -Filter *.tmp -File | Where-Object Length -gt 3MB | ForEach-Object { "moved out of the way: $($_.Name)" }
 Check 'nothing is left after removing it' (-not (Test-Path $dir))
 Remove-Item -Recurse -Force (Join-Path $out 'home')
 if ($bad) { throw "not as it should be: $($bad -join ', ')" }
