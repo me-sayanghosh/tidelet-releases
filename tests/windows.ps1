@@ -47,13 +47,14 @@ To $m 24; Start-Sleep 1; Shot '1-first'
 Add-Content (Join-Path $env:TIDELET_HOME 'config/settings.toml') "" 
 $file = Join-Path $env:TIDELET_HOME 'config/settings.toml'
 $text = Get-Content $file -Raw
-Set-Content $file @"
+$plain = @"
 welcomed = true
 [content]
 cards = ["music", "ai", "shelf", "clipboard"]
 [daily]
 clipboard = true
 "@
+Set-Content $file $plain
 # A session of Claude Code, as its list would have it.
 $env:CLAUDE_CONFIG_DIR = Join-Path $env:TIDELET_HOME 'claude'
 New-Item -ItemType Directory -Force "$env:CLAUDE_CONFIG_DIR/sessions" | Out-Null
@@ -78,8 +79,8 @@ Start-Sleep 1; Shot '7-push'
 & $t run --name Seven cmd /C exit 7; Check 'run gives the exit code on' ($LASTEXITCODE -eq 7)
 & $t settings; Start-Sleep 2; Shot '8-settings'
 
-# The settings window would lie in the way.
-& $t quit; Start-Sleep 1; To 60 ($h - 100)
+# The settings window would lie in the way, and the island is at the right edge.
+& $t quit; Start-Sleep 1; Set-Content $file $plain; To 60 ($h - 100)
 $app = Start-Process (Join-Path $dir 'tideletw.exe') -PassThru; Start-Sleep 3
 $said = & $t sessions; $said
 Check 'the open session is listed, and the dead one is not' ("$said" -match 'working.*Fix the cart' -and "$said" -notmatch 'gone')
