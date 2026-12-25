@@ -144,6 +144,9 @@ Check 'it quits' $app.HasExited
 $log = Join-Path $env:TIDELET_HOME 'cache/tidelet.log'
 if (Test-Path $log) { Get-Content $log }
 $env:TIDELET_HOME = $null
+# A command that still runs through it holds the program, which cannot be deleted then.
+$held = Start-Process $t -ArgumentList 'run', 'ping', '-n', '40', '127.0.0.1' -PassThru -WindowStyle Hidden; Start-Sleep 1
+"held: $(-not $held.HasExited)"
 Start-Process -Wait (Join-Path $dir 'uninstall.exe') '/S'
 # It goes on by itself after it started, and may have to wait for a file.
 for ($i = 0; $i -lt 20 -and (Test-Path $dir); $i++) { Start-Sleep 1 }
