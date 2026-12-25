@@ -1,0 +1,20 @@
+# Answers a question about a system that only the system itself can.
+name: Ask a system
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    strategy:
+      matrix:
+        os: [windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - shell: cmd
+        run: |
+          C:\Windows\System32\curl.exe --version
+          C:\Windows\System32\curl.exe --silent --compressed -o NUL -w "%%{http_code}\n" https://api.github.com/zen
+          echo exit code %ERRORLEVEL%
+          exit 0
