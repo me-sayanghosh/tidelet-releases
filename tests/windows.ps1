@@ -9,12 +9,21 @@ function Check($what, $ok) { "{0}: {1}" -f $(if ($ok) { 'ok' } else { 'BAD' }), 
 
 $sum = (Get-FileHash files/Tidelet-setup.exe -Algorithm SHA256).Hash.ToLower()
 Check 'checksum' ((Get-Content files/SHA256SUMS -Raw) -match "$sum\s+\*?Tidelet-setup.exe")
+# First the version before, which runs while the new one is put over it.
+gh release download v1.0.0 -R $env:GITHUB_REPOSITORY -p Tidelet-setup.exe -D old
+Start-Process -Wait old/Tidelet-setup.exe /S
+$was = Join-Path $env:LOCALAPPDATA 'Programs\Tidelet'
+$app = Start-Process (Join-Path $was 'tideletw.exe') -PassThru; Start-Sleep 3
+"it was: $(& (Join-Path $was 'tidelet.exe') --version)"
 Start-Process -Wait files/Tidelet-setup.exe /S
+Check 'the old one ended' $app.HasExited
 $dir = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Tidelet').InstallLocation
 if (-not $dir) { $dir = Join-Path $env:LOCALAPPDATA 'Programs\Tidelet' }
 $t = Join-Path $dir 'tidelet.exe'
 Check "installed in $dir" (Test-Path $t)
 & $t --version
+Check 'the new version took its place' ("$(& $t --version)" -match [regex]::Escape($env:TAG.TrimStart('v')))
+Check 'in both programs' ((Get-Item (Join-Path $dir 'tideletw.exe')).LastWriteTime -eq (Get-Item $t).LastWriteTime -or (Get-Item (Join-Path $dir 'tideletw.exe')).VersionInfo.ProductVersion -match $env:TAG.TrimStart('v'))
 & $t quit; Start-Sleep 1
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -136,7 +145,9 @@ $log = Join-Path $env:TIDELET_HOME 'cache/tidelet.log'
 if (Test-Path $log) { Get-Content $log }
 $env:TIDELET_HOME = $null
 Start-Process -Wait (Join-Path $dir 'uninstall.exe') '/S'
-Start-Sleep 3
-Check 'nothing is left after removing it' (-not (Test-Path $t))
+# It goes on by itself after it started, and may have to wait for a file.
+for ($i = 0; $i -lt 20 -and (Test-Path $dir); $i++) { Start-Sleep 1 }
+"gone after $i s"; if (Test-Path $dir) { Get-ChildItem $dir }
+Check 'nothing is left after removing it' (-not (Test-Path $dir))
 Remove-Item -Recurse -Force (Join-Path $out 'home')
 if ($bad) { throw "not as it should be: $($bad -join ', ')" }
