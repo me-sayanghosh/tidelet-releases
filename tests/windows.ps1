@@ -47,7 +47,19 @@ To $m 24; Start-Sleep 1; Shot '1-first'
 Add-Content (Join-Path $env:TIDELET_HOME 'config/settings.toml') "" 
 $file = Join-Path $env:TIDELET_HOME 'config/settings.toml'
 $text = Get-Content $file -Raw
-Set-Content $file ("welcomed = true`n" + ($text -replace '(?m)^welcomed.*$', ''))
+Set-Content $file @"
+welcomed = true
+[content]
+cards = ["music", "ai", "shelf", "clipboard"]
+[daily]
+clipboard = true
+"@
+# A session of Claude Code, as its list would have it.
+$env:CLAUDE_CONFIG_DIR = Join-Path $env:TIDELET_HOME 'claude'
+New-Item -ItemType Directory -Force "$env:CLAUDE_CONFIG_DIR/sessions" | Out-Null
+$ms = [DateTimeOffset]::Now.ToUnixTimeMilliseconds()
+@{ pid = $PID; sessionId = 'a'; cwd = 'C:\work\shop'; startedAt = $ms; status = 'busy'; statusUpdatedAt = $ms; name = 'Fix the cart' } | ConvertTo-Json | Set-Content "$env:CLAUDE_CONFIG_DIR/sessions/$PID.json"
+@{ pid = 999999; sessionId = 'b'; cwd = 'C:\work\old'; startedAt = $ms; status = 'busy'; statusUpdatedAt = $ms; name = 'Long gone' } | ConvertTo-Json | Set-Content "$env:CLAUDE_CONFIG_DIR/sessions/999999.json"
 To 60 ($h - 200)
 $app = Start-Process (Join-Path $dir 'tideletw.exe') -PassThru
 Start-Sleep 3; Shot '2-rest'
@@ -65,6 +77,53 @@ Start-Sleep 1; Shot '6-shortcut'
 Start-Sleep 1; Shot '7-push'
 & $t run --name Seven cmd /C exit 7; Check 'run gives the exit code on' ($LASTEXITCODE -eq 7)
 & $t settings; Start-Sleep 2; Shot '8-settings'
+
+# The settings window would lie in the way.
+& $t quit; Start-Sleep 1; To 60 ($h - 100)
+$app = Start-Process (Join-Path $dir 'tideletw.exe') -PassThru; Start-Sleep 3
+$said = & $t sessions; $said
+Check 'the open session is listed, and the dead one is not' ("$said" -match 'working.*Fix the cart' -and "$said" -notmatch 'gone')
+
+Add-Type -Path tests/peer.cs -ReferencedAssemblies System.Windows.Forms, System.Drawing
+Set-Clipboard 'first'; Start-Sleep 2
+Check 'a slow copy' ([Peer]::Hold('second', 2500)); Start-Sleep 2
+[Peer]::Secret('hunter2'); Start-Sleep 2
+Set-Clipboard "third`r`nline"; Start-Sleep 2
+& $t open clipboard; Start-Sleep 1; Shot '9-clipboard'
+To $m 139; Start-Sleep -Milliseconds 300; Button 2; Button 4; Start-Sleep 1
+Check 'the oldest copy comes back, so three were kept and no secret' ((Get-Clipboard -Raw) -eq 'first')
+& $t close; To 60 ($h - 100); Start-Sleep 1
+
+$give = Join-Path $env:TIDELET_HOME 'given file.txt'; Set-Content $give 'x'
+$log = Join-Path $env:TIDELET_HOME 'drag.log'; Set-Content $log ''
+$peer = Start-Process pwsh -ArgumentList '-STA', '-File', 'tests/peer.ps1', "`"$give`"", "`"$log`"" -PassThru -WindowStyle Hidden
+Start-Sleep 6; Shot '10-peer'
+function Carry($x, $y, $tx, $ty) {
+  To $x $y; Start-Sleep -Milliseconds 300; Button 2
+  for ($i = 1; $i -le 20; $i++) { To ([int]($x + ($tx - $x) * $i / 20)) ([int]($y + ($ty - $y) * $i / 20)) }
+  for ($i = 0; $i -lt 20; $i++) { To ($tx + $i % 2) $ty }
+}
+Carry 130 450 $m 24; Shot '11-over'; To $m 100; To ($m + 1) 100; Start-Sleep -Milliseconds 300; Button 4; Start-Sleep 1; Shot '12-shelved'
+& $t close; To 60 ($h - 100); Start-Sleep 1; & $t open shelf; Start-Sleep 1; Shot '13-shelf'
+Carry ($m - 140) 100 340 450; Button 4; Start-Sleep 1; Shot '14-out'
+$said = Get-Content $log -Raw; $said
+Check 'a file dragged onto the island' ($said -match 'taken: Copy')
+Check 'and out of it again' ($said -match 'got: .*given file.txt')
+Check 'it is still where it was' (Test-Path $give)
+Stop-Process $peer -ErrorAction SilentlyContinue
+& $t close; To 60 ($h - 100); Start-Sleep 2
+
+# Much use in a short time, and what is left of it.
+$app.Refresh(); $before = $app.PrivateMemorySize64 / 1MB; $handles = $app.HandleCount
+for ($i = 1; $i -le 60; $i++) {
+  & $t push "Round $i" --id r --detail "$i of 60" --progress ($i * 1.6); & $t open @('music', 'ai', 'shelf', 'clipboard')[$i % 4]; & $t close
+}
+& $t done r; Start-Sleep 5; $app.Refresh()
+"after 60 rounds: {0:n1} MB, was {1:n1}; handles {2}, was {3}" -f ($app.PrivateMemorySize64 / 1MB), $before, $app.HandleCount, $handles
+Check 'memory does not grow with use' (($app.PrivateMemorySize64 / 1MB) -lt $before + 12)
+Check 'nor do handles' ($app.HandleCount -lt $handles + 30)
+$busy = $app.TotalProcessorTime.TotalSeconds; Start-Sleep 20; $app.Refresh()
+"at rest, with a session at work: {0:n2} % of a processor" -f (($app.TotalProcessorTime.TotalSeconds - $busy) * 5)
 $app.Refresh()
 "memory {0:n1} MB, processor {1:n2} s" -f ($app.WorkingSet64 / 1MB), $app.TotalProcessorTime.TotalSeconds
 & $t quit; Start-Sleep 1
