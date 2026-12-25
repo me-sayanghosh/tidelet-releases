@@ -112,9 +112,15 @@ something does.
 
 ## Claude Code and Codex
 
-**Claude Code.** Click **Connect** on the AI card, or run `tidelet connect claude`. It shows what it would add to
+**Your open sessions.** The AI card lists every session of Claude Code that is open, in a terminal or in its app, with
+its name and what it does: at work, waiting for you, or done. What needs you comes first. Nothing has to be set up.
+Tidelet reads the list that Claude Code keeps on this computer, which has names and folders but nothing of what was
+said. `tidelet sessions` prints the same, and `--json` is for scripts. To turn it off, use **Open sessions** under
+**AI tools** in the settings.
+
+**Answering and limits.** Click **Connect** on the AI card, or run `tidelet connect claude`. It shows what it would add to
 `~/.claude/settings.json`, and does nothing until you agree. A copy of the file is kept beside it. After that, new
-sessions show whether they work, wait for you or are done, with the last reply and how much of your limits is used.
+sessions also show their last reply and how much of your limits is used.
 
 When Claude Code asks for permission or has a question, it appears in the island. **Nothing is ever allowed without
 your click.** If you do not answer in time, it asks in its own window as always. What cannot be shown in full, or
@@ -234,7 +240,7 @@ Your settings stay in the folders above until you delete them.
   other keys.
 - **Music does not show up on Linux.** The player needs to support MPRIS, as nearly all do. In a container such as
   Flatpak it may need permission.
-- **Claude Code does not show up.** Only sessions that start after connecting are seen.
+- **A question of Claude Code does not show up.** Only sessions that start after connecting can be answered here.
 - **Anything else.** The file `tidelet.log` among what can be thrown away says what went wrong. It has no titles and
   no texts of yours. Please open an issue at
   [tidelet-releases](https://github.com/me-sayanghosh/tidelet-releases/issues).
