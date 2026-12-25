@@ -1,5 +1,5 @@
 // Another program to drag files from and to, and one that is slow with the clipboard.
-using System; using System.Collections.Specialized; using System.Drawing; using System.IO;
+using System; using System.Drawing; using System.IO;
 using System.Runtime.InteropServices; using System.Threading; using System.Windows.Forms;
 public static class Peer {
   [DllImport("user32.dll")] static extern bool OpenClipboard(IntPtr w);
@@ -23,8 +23,7 @@ public static class Peer {
     var from = new Label { Text = "drag from here", Bounds = new Rectangle(0, 0, 190, 200), BackColor = Color.LightSteelBlue };
     var to = new Label { Text = "drop here", Bounds = new Rectangle(195, 0, 190, 200), BackColor = Color.Wheat, AllowDrop = true };
     from.MouseDown += (s, e) => {
-      var list = new StringCollection(); list.Add(file);
-      var d = new DataObject(); d.SetFileDropList(list);
+      var d = new DataObject(DataFormats.FileDrop, new string[] { file });
       File.AppendAllText(log, "taken: " + from.DoDragDrop(d, DragDropEffects.Copy | DragDropEffects.Move) + "\n");
     };
     to.DragEnter += (s, e) => e.Effect = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;

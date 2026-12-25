@@ -84,10 +84,10 @@ $app = Start-Process (Join-Path $dir 'tideletw.exe') -PassThru; Start-Sleep 3
 $said = & $t sessions; $said
 Check 'the open session is listed, and the dead one is not' ("$said" -match 'working.*Fix the cart' -and "$said" -notmatch 'gone')
 
-Add-Type -Path tests/peer.cs -ReferencedAssemblies System.Windows.Forms, System.Drawing
+function Peer { powershell -NoProfile -ExecutionPolicy Bypass -STA -File tests/peer.ps1 @args }
 Set-Clipboard 'first'; Start-Sleep 2
-Check 'a slow copy' ([Peer]::Hold('second', 2500)); Start-Sleep 2
-[Peer]::Secret('hunter2'); Start-Sleep 2
+Check 'a slow copy' ((Peer hold second 2500) -eq 'True'); Start-Sleep 2
+Peer secret hunter2; Start-Sleep 2
 Set-Clipboard "third`r`nline"; Start-Sleep 2
 & $t open clipboard; Start-Sleep 1; Shot '9-clipboard'
 To $m 139; Start-Sleep -Milliseconds 300; Button 2; Button 4; Start-Sleep 1
@@ -96,7 +96,7 @@ Check 'the oldest copy comes back, so three were kept and no secret' ((Get-Clipb
 
 $give = Join-Path $env:TIDELET_HOME 'given file.txt'; Set-Content $give 'x'
 $log = Join-Path $env:TIDELET_HOME 'drag.log'; Set-Content $log ''
-$peer = Start-Process pwsh -ArgumentList '-STA', '-File', 'tests/peer.ps1', "`"$give`"", "`"$log`"" -PassThru -WindowStyle Hidden
+$peer = Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', 'tests/peer.ps1', 'window', "`"$give`"", "`"$log`"" -PassThru
 Start-Sleep 6; Shot '10-peer'
 function Carry($x, $y, $tx, $ty) {
   To $x $y; Start-Sleep -Milliseconds 300; Button 2
