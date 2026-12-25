@@ -10,7 +10,7 @@ function Check($what, $ok) { "{0}: {1}" -f $(if ($ok) { 'ok' } else { 'BAD' }), 
 $sum = (Get-FileHash files/Tidelet-setup.exe -Algorithm SHA256).Hash.ToLower()
 Check 'checksum' ((Get-Content files/SHA256SUMS -Raw) -match "$sum\s+\*?Tidelet-setup.exe")
 # First the version before, which runs while the new one is put over it.
-gh release download v1.0.0 -R $env:GITHUB_REPOSITORY -p Tidelet-setup.exe -D old
+gh release download v1.1.0 -R $env:GITHUB_REPOSITORY -p Tidelet-setup.exe -D old
 Start-Process -Wait old/Tidelet-setup.exe /S
 $was = Join-Path $env:LOCALAPPDATA 'Programs\Tidelet'
 $app = Start-Process (Join-Path $was 'tideletw.exe') -PassThru; Start-Sleep 3
